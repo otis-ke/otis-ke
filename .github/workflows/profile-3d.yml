@@ -1,0 +1,33 @@
+name: Refresh 3D profile
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 06:17 in Nairobi, every day
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/profile-3d.yml"]
+
+permissions:
+  contents: write
+
+concurrency: profile-3d
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Draw charts from live GitHub data
+        run: python3 scripts/profile3d.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Save if changed
+        run: |
+          git add assets
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh 3D profile charts"
+          git pull --rebase
+          git push
